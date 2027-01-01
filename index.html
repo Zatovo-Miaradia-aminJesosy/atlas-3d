@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0E14">
+  <meta name="description" content="Application web professionnelle de séparation voix/instruments, séparation 4 voix chorales et filtrage paramétrique installable sur Android.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>StemLab Studio — Séparation Audio & Filtrage Pro</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark" data-icon="logo"></div>
+      <div>
+        <span class="brand-title">StemLab Studio</span>
+        <span class="brand-sub">Séparation Multi-Pistes & Filtrage Instrument</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn btn-accent" id="btnDemo">
+        <span data-icon="sparkle"></span>
+        <span>Démo 4 Voix</span>
+      </button>
+      <button type="button" class="btn btn-primary" id="btnInstall">
+        <span data-icon="smartphone"></span>
+        <span class="hide-mobile">Installer App</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <!-- Source Audio & Master Transport -->
+    <section class="panel">
+      <div class="panel-body">
+        <div class="source-bar">
+          <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Importer un fichier audio">
+            <input type="file" id="audioFileInput" accept="audio/*" hidden>
+            <div class="dropzone-icon" data-icon="upload"></div>
+            <div class="dropzone-text">
+              <strong>Importer un fichier audio</strong>
+              <span>Glissez un MP3, WAV, OGG, M4A ou cliquez pour parcourir</span>
+            </div>
+          </div>
+
+          <div class="track-meta">
+            <div class="track-top">
+              <span class="track-name" id="trackName">Aucune piste chargée — cliquez sur Démo 4 Voix</span>
+              <div class="track-badges">
+                <span class="badge" id="trackRate">-- kHz</span>
+                <span class="badge" id="trackDur">00:00</span>
+              </div>
+            </div>
+
+            <div class="transport-controls">
+              <button type="button" class="btn btn-primary btn-sm" id="btnPlay" disabled>
+                <span data-icon="play"></span>
+                <span>Lire</span>
+              </button>
+              <button type="button" class="btn btn-sm btn-icon" id="btnStop" disabled title="Arrêter">
+                <span data-icon="stop"></span>
+              </button>
+              <div class="timeline-wrap">
+                <span class="time-code" id="timeCurrent">00:00</span>
+                <input type="range" id="seekBar" min="0" max="100" step="0.05" value="0" aria-label="Position de lecture">
+                <span class="time-code" id="timeTotal">00:00</span>
+              </div>
+              <div class="master-box hide-mobile">
+                <span data-icon="volume" style="color:var(--text-secondary)"></span>
+                <input type="range" id="masterVol" min="0" max="1.5" step="0.01" value="0.85" aria-label="Volume principal">
+                <span class="control-val" id="masterVolVal">85%</span>
+              </div>
+              <button type="button" class="btn btn-sm" id="btnExportMix" disabled title="Exporter le mix actuel en WAV">
+                <span data-icon="download"></span>
+                <span class="hide-mobile">Export WAV</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Master Spectrum Monitor -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span data-icon="activity"></span>
+          <span>Analyseur de Spectre en Temps Réel</span>
+        </div>
+        <span class="badge">Web Audio DSP · 100% Local</span>
+      </div>
+      <div class="panel-body" style="padding:12px">
+        <div class="viz-box compact">
+          <canvas id="masterSpectrumCanvas"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mode Selector Tabs -->
+    <nav class="mode-tabs" role="tablist" aria-label="Modes de traitement audio">
+      <button type="button" class="tab-btn active" role="tab" data-mode="stems">
+        <span data-icon="layers"></span>
+        <span>Voix & Instruments</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" data-mode="choir">
+        <span data-icon="users"></span>
+        <span>4 Voix (Basse, 1ère, 2ème, 3ème)</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" data-mode="filter">
+        <span data-icon="sliders"></span>
+        <span>Filtrage Instrument & EQ</span>
+      </button>
+    </nav>
+
+    <!-- Panel 1: Vocals & Instruments Separation -->
+    <section class="panel tab-panel active" id="panel-stems">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span data-icon="mic"></span>
+          <span>Séparation Voix & Instruments (Stems)</span>
+        </div>
+        <button type="button" class="btn btn-sm" id="btnResetStems">
+          <span data-icon="reset"></span>
+          <span>Réinitialiser</span>
+        </button>
+      </div>
+      <div class="panel-body">
+        <div class="toolbar-inline">
+          <div class="toolbar-item" style="flex:1;min-width:220px">
+            <span>Précision d'isolation (Mid/Side)</span>
+            <input type="range" id="isolationSlider" min="0" max="1" step="0.02" value="0.72" style="max-width:200px">
+            <span class="control-val" id="isolationVal">72%</span>
+          </div>
+          <span class="badge">S = Solo · M = Mute · WAV = Export individuel</span>
+        </div>
+        <div class="mixer-grid" id="stemsMixer"></div>
+        <div class="note-bar">
+          <span data-icon="info"></span>
+          <span>Le traitement utilise une matrice stéréo Mid/Side combinée à des filtres croisés multibandes directement dans le navigateur, sans envoi vers un serveur externe.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 2: 4-Voice Choir Separation -->
+    <section class="panel tab-panel" id="panel-choir">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span data-icon="users"></span>
+          <span>Séparation Chorale — Basse, 1ère, 2ème & 3ème Voix</span>
+        </div>
+        <button type="button" class="btn btn-sm" id="btnResetChoir">
+          <span data-icon="reset"></span>
+          <span>Réinitialiser</span>
+        </button>
+      </div>
+      <div class="panel-body">
+        <div class="toolbar-inline">
+          <div class="toolbar-item" style="flex:1;min-width:220px">
+            <span>Sélectivité des filtres (Pente Q)</span>
+            <input type="range" id="choirSharpness" min="0" max="1" step="0.02" value="0.72" style="max-width:200px">
+            <span class="control-val" id="choirSharpnessVal">72%</span>
+          </div>
+          <span class="badge">Ajustez les fréquences basse/haute par pupitre</span>
+        </div>
+        <div class="mixer-grid" id="choirMixer"></div>
+        <div class="note-bar">
+          <span data-icon="info"></span>
+          <span>Pour isoler une harmonie spécifique, cliquez sur S (Solo) sur le pupitre souhaité et affinez ses bornes fréquentielles jusqu'à entendre la ligne vocale clairement.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 3: Instrument Filtering & Parametric EQ -->
+    <section class="panel tab-panel" id="panel-filter">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span data-icon="sliders"></span>
+          <span>Console de Filtrage Instrument & EQ Paramétrique</span>
+        </div>
+        <button type="button" class="btn btn-sm" id="btnResetEq">
+          <span data-icon="reset"></span>
+          <span>Remettre à Plat</span>
+        </button>
+      </div>
+      <div class="panel-body">
+        <div class="preset-strip" id="presetStrip"></div>
+        <div class="viz-box">
+          <canvas id="eqCanvas"></canvas>
+        </div>
+        <div class="eq-grid">
+          <div class="eq-card">
+            <div class="eq-card-title">Filtres de Coupe</div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>Passe-Haut (HPF)</span>
+                <span class="control-val" id="eqHpfVal">20 Hz</span>
+              </div>
+              <input type="range" id="eqHpf" min="20" max="2000" step="5" value="20">
+            </div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>Passe-Bas (LPF)</span>
+                <span class="control-val" id="eqLpfVal">20.0 kHz</span>
+              </div>
+              <input type="range" id="eqLpf" min="400" max="20000" step="50" value="20000">
+            </div>
+          </div>
+
+          <div class="eq-card">
+            <div class="eq-card-title">Graves & Aigus (Shelf)</div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>Grave (140 Hz)</span>
+                <span class="control-val" id="eqLowVal">0.0 dB</span>
+              </div>
+              <input type="range" id="eqLow" min="-15" max="15" step="0.5" value="0">
+            </div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>Aigu (5.5 kHz)</span>
+                <span class="control-val" id="eqHighVal">0.0 dB</span>
+              </div>
+              <input type="range" id="eqHigh" min="-15" max="15" step="0.5" value="0">
+            </div>
+          </div>
+
+          <div class="eq-card">
+            <div class="eq-card-title">Médium Paramétrique</div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>Fréquence</span>
+                <span class="control-val" id="eqMidFreqVal">1.00 kHz</span>
+              </div>
+              <input type="range" id="eqMidFreq" min="180" max="7500" step="20" value="1000">
+            </div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>Gain</span>
+                <span class="control-val" id="eqMidGainVal">0.0 dB</span>
+              </div>
+              <input type="range" id="eqMidGain" min="-15" max="15" step="0.5" value="0">
+            </div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>Largeur (Q)</span>
+                <span class="control-val" id="eqMidQVal">Q 1.0</span>
+              </div>
+              <input type="range" id="eqMidQ" min="0.4" max="6" step="0.1" value="1.0">
+            </div>
+          </div>
+
+          <div class="eq-card">
+            <div class="eq-card-title">Notch & Couleur</div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>Coupe-Bande (Notch)</span>
+                <span class="control-val" id="eqNotchVal">Désactivé</span>
+              </div>
+              <input type="range" id="eqNotch" min="0" max="6000" step="25" value="0">
+            </div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>Saturation Harmonique</span>
+                <span class="control-val" id="eqDriveVal">0%</span>
+              </div>
+              <input type="range" id="eqDrive" min="0" max="60" step="1" value="0">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Android Chrome Install Instructions Modal -->
+  <div class="modal-backdrop" id="installModal" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+    <div class="modal">
+      <div class="panel-header">
+        <div class="panel-title" id="installModalTitle">
+          <span data-icon="smartphone"></span>
+          <span>Installer StemLab Studio sur Android (Chrome)</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-icon" id="btnCloseModal" aria-label="Fermer">
+          <span data-icon="close"></span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;color:var(--text-primary)">Cette application est une PWA complète compatible hors ligne. Pour l'installer comme une vraie application Android :</p>
+        <ul class="modal-steps">
+          <li><span class="step-num">1</span><span>Hébergez le dossier complet sur un serveur <strong>HTTPS</strong> (ex. GitHub Pages, Netlify, Vercel) ou ouvrez-le sur <code>localhost</code>.</span></li>
+          <li><span class="step-num">2</span><span>Ouvrez l'adresse dans <strong>Google Chrome</strong> sur votre téléphone Android.</span></li>
+          <li><span class="step-num">3</span><span>Appuyez sur le menu Chrome (trois points en haut à droite) puis sur <strong>Installer l'application</strong> ou <strong>Ajouter à l'écran d'accueil</strong>.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span data-icon="info" style="color:var(--accent-cyan);width:15px;height:15px;display:inline-flex"></span>
+    <span id="toastMsg"></span>
+  </div>
+
+  <script src="./js/icons.js"></script>
+  <script src="./js/audio-engine.js"></script>
+  <script src="./js/eq-visualizer.js"></script>
+  <script src="./js/pwa.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
