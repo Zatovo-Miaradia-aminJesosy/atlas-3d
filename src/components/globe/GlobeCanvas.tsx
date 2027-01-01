@@ -158,9 +158,9 @@ function Starfield() {
 
 function Earth() {
   const maps = useTexture({
-    day: "/textures/earth-day.jpg",
-    night: "/textures/earth-night.jpg",
-    clouds: "/textures/earth-clouds.png",
+    day: `${import.meta.env.BASE_URL}textures/earth-day.jpg`,
+    night: `${import.meta.env.BASE_URL}textures/earth-night.jpg`,
+    clouds: `${import.meta.env.BASE_URL}textures/earth-clouds.png`,
   });
   const clouds = useRef<THREE.Mesh>(null);
 
